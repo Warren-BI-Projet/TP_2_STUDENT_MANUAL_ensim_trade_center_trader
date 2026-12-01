@@ -104,6 +104,11 @@ async function load(){
     const refs=leaderboard.leaderboard.filter(x=>['random_trader','random_buyer','random_seller'].includes(x.id));
     const best=refs.reduce((a,b)=>!a||Number(b.total_value)>Number(a.total_value)?b:a,null);
     text('value',money(value));text('cash',`Trésorerie ${money(holdings.money)}`);
+    const first=snapshots[0],initial=first?.total_value==null?NaN:Number(first.total_value);
+    if(Number.isFinite(initial)&&initial>0&&Number.isFinite(value)){
+      const gain=(value-initial)/initial;
+      text('return',`${gain>0?'+':''}${pct(gain)}`);text('return-period',`Depuis le tour ${first.tick} · valeur initiale ${money(initial)}`);
+    }else{text('return','—');text('return-period','Valeur initiale indisponible')}
     text('gap',best?money(value-Number(best.total_value)):'—');text('leader',best?`Face à ${labels[best.id]}`:'Références indisponibles');
     text('tick',String(prices.t));text('updated',new Date(prices.timestamp).toLocaleString('fr-FR'));
     const vals=snapshots.map(s=>Number(s.total_value)).filter(Number.isFinite);let peak=-Infinity,maxDD=0,currentDD=0;
