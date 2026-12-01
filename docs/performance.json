@@ -542,5 +542,37 @@
         "reason": "Tendance trop faible ou mouvement récent contradictoire : conserver."
       }
     }
+  },
+  {
+    "tick": 398,
+    "timestamp": "2026-11-30T23:52:04Z",
+    "recorded_at": "2026-12-01T02:22:39Z",
+    "total_value": 20423.58,
+    "money": 204.34,
+    "baselines": {
+      "random_trader": 20506.83,
+      "random_buyer": 20456.71,
+      "random_seller": 18005.8
+    },
+    "decisions": {
+      "B": {
+        "raw_signal": 0.0,
+        "signal": 0.0,
+        "price": 12.8516,
+        "reason": "Tendance trop faible ou mouvement récent contradictoire : conserver."
+      },
+      "C": {
+        "raw_signal": 0.0,
+        "signal": 0.0,
+        "price": 1.0623,
+        "reason": "Tendance trop faible ou mouvement récent contradictoire : conserver."
+      },
+      "A": {
+        "raw_signal": 0.272,
+        "signal": 0.0,
+        "price": 5.5559,
+        "reason": "Signal écarté par la réserve, le plafond d'exposition ou le stock."
+      }
+    }
   }
 ]
