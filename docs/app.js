@@ -23,7 +23,7 @@ function drawChart(snapshots){
     values.forEach((value,i)=>{if(!Number.isFinite(value))return;const x=left+(snapshots.length===1?iw/2:i*iw/(snapshots.length-1));const y=top+(max-value)*ih/(max-min);if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y)});ctx.stroke();
   }
 }
-function drawProducts(market,snapshot){
+function drawProducts(market,snapshot,holdings){
   const history=market.history,box=$('products');box.replaceChildren();
   for(const p of market.products){
     const prices=history.map(row=>Number(row[p]));const fast=prices.length>=5?prices.slice(-5).reduce((a,b)=>a+b,0)/5:NaN;
@@ -32,10 +32,21 @@ function drawProducts(market,snapshot){
     const el=document.createElement('div');el.className='product';
     const left=document.createElement('div');const title=document.createElement('b');title.textContent=`Produit ${p} · ${money(prices.at(-1))}`;
     const detail=document.createElement('small');detail.textContent=`Moy. 5 : ${money(fast)} · Moy. 20 : ${money(slow)}`;
-    left.append(title,detail);const right=document.createElement('div');right.className=`signal ${className}`;
+    const stock=document.createElement('small');stock.textContent=holdings?`Quantité détenue : ${Number(holdings.products?.[p] ?? 0).toLocaleString('fr-FR')} unités`:'Quantité détenue : —';
+    left.append(title,stock,detail);const right=document.createElement('div');right.className=`signal ${className}`;
     right.textContent=`${signal>0?'Acheter':signal<0?'Vendre':'Conserver'} ${Math.round(Math.abs(signal)*100)} unités`;
     el.append(left,right);box.append(el);
   }
+}
+function drawLeaderboard(rows,traderId){
+  const body=$('leaderboard');body.replaceChildren();
+  rows.forEach((trader,index)=>{
+    const tr=document.createElement('tr');if(trader.id===traderId)tr.className='current-trader';
+    for(const value of [String(index+1),`${trader.name || trader.id}${trader.id===traderId?' (vous)':''}`,money(trader.total_value)]){
+      const td=document.createElement('td');td.textContent=value;tr.append(td);
+    }body.append(tr);
+  });
+  if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=3;td.textContent='Classement indisponible.';tr.append(td);body.append(tr)}
 }
 function drawLog(snapshots){const body=$('log');body.replaceChildren();
   for(const s of snapshots.slice(-8).reverse())for(const [p,d] of Object.entries(s.decisions||{})){
@@ -52,6 +63,7 @@ async function load(){
     const [market,leaderboard,snapshots]=await Promise.all([
       fetchJson(config.market_url||'https://raw.githubusercontent.com/exofri/ensim-trade-center/refs/heads/main/docs/data/market.json'),
       fetchJson(config.leaderboard_url||'https://raw.githubusercontent.com/exofri/ensim-trade-center/refs/heads/main/docs/data/leaderboard.json'),fetchJson('performance.json')]);
+    drawLeaderboard(leaderboard.leaderboard||[],config.trader_id);
     if(!config.trader_id){text('status','Inscription à terminer : renseigner trader_id dans config.json après avoir donné l’URL de decision.json à l’organisateur.');drawProducts(market,null);drawLog([]);return}
     const base=config.organizer_base_url.replace(/\/$/,'');
     const holdings=await fetchJson(`${base}/traders/${encodeURIComponent(config.trader_id)}/holdings.json`);
@@ -60,14 +72,14 @@ async function load(){
     const rank=leaderboard.leaderboard.findIndex(x=>x.id===config.trader_id)+1;
     text('trader-name',trader?`${trader.name} · ${rank}e sur ${leaderboard.leaderboard.length} au classement`:`Trader ${config.trader_id} · classement en attente`);
     const refs=leaderboard.leaderboard.filter(x=>['random_trader','random_buyer','random_seller'].includes(x.id));
-    const best=refs.reduce((a,b)=>Number(a.total_value)>Number(b.total_value)?a:b);
+    const best=refs.reduce((a,b)=>!a||Number(a.total_value)>Number(b.total_value)?a:b,null);
     text('value',money(value));text('cash',`Trésorerie ${money(holdings.money)}`);
-    text('gap',money(value-Number(best.total_value)));text('leader',`Face à ${labels[best.id]}`);
+    text('gap',best?money(value-Number(best.total_value)):'—');text('leader',best?`Face à ${labels[best.id]}`:'Références indisponibles');
     text('tick',String(prices.t));text('updated',new Date(prices.timestamp).toLocaleString('fr-FR'));
     const vals=snapshots.map(s=>Number(s.total_value)).filter(Number.isFinite);let peak=-Infinity,maxDD=0,currentDD=0;
     for(const v of vals){peak=Math.max(peak,v);currentDD=peak>0?(peak-v)/peak:0;maxDD=Math.max(maxDD,currentDD)}
     text('drawdown',pct(maxDD));text('current-drawdown',pct(currentDD));text('samples',String(vals.length));
-    drawProducts(market,snapshots.at(-1));drawLog(snapshots);drawChart(snapshots);
+    drawProducts(market,snapshots.at(-1),holdings);drawLog(snapshots);drawChart(snapshots);
     const legend=$('legend');legend.replaceChildren();for(const [key,color] of Object.entries(colors)){const item=document.createElement('span'),dot=document.createElement('i');dot.style.background=color;item.append(dot,labels[key]);legend.append(item)}
     text('chart-note',snapshots.length<2?'La courbe apparaîtra après deux tours enregistrés. Les valeurs actuelles figurent ci-dessus.':'Historique enregistré depuis la première exécution de l’algorithme.');
     text('status',`Trader ${config.trader_id} inscrit · données du marché : tour ${prices.t}. Valeur actuelle recalculée avec les derniers prix ; journal mis à jour par GitHub Actions.`);
