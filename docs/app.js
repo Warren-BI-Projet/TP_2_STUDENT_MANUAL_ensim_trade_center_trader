@@ -23,6 +23,34 @@ function drawChart(snapshots){
     values.forEach((value,i)=>{if(!Number.isFinite(value))return;const x=left+(snapshots.length===1?iw/2:i*iw/(snapshots.length-1));const y=top+(max-value)*ih/(max-min);if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y)});ctx.stroke();
   }
 }
+function drawPriceCharts(market){
+  const box=$('price-charts');box.replaceChildren();
+  for(const product of market.products){
+    const history=market.history;
+    const prices=history.map(row=>row[product]==null?NaN:Number(row[product]));
+    const card=document.createElement('article');card.className='price-chart';
+    const title=document.createElement('h3');title.textContent=`Produit ${product}`;
+    const detail=document.createElement('p');detail.textContent=`Dernier prix : ${money(prices.at(-1))}`;
+    const canvas=document.createElement('canvas');canvas.setAttribute('role','img');canvas.setAttribute('aria-label',`Évolution du prix du produit ${product} et moyennes mobiles sur 5 et 20 tours`);
+    card.append(title,detail,canvas);box.append(card);
+    const values=prices.filter(Number.isFinite);
+    if(!values.length){detail.textContent='Aucun prix disponible.';continue}
+    const ratio=window.devicePixelRatio||1,width=canvas.clientWidth,height=200;
+    canvas.width=width*ratio;canvas.height=height*ratio;
+    const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);
+    let min=Math.min(...values),max=Math.max(...values);const pad=Math.max((max-min)*.12,Math.abs(max)*.01,.01);min-=pad;max+=pad;
+    const left=48,right=8,top=10,bottom=28,iw=Math.max(1,width-left-right),ih=height-top-bottom;
+    ctx.font='11px system-ui';ctx.fillStyle='#9fb0c7';ctx.strokeStyle='#30435e';ctx.lineWidth=1;
+    for(let i=0;i<=3;i++){const y=top+ih*i/3;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(width-right,y);ctx.stroke();ctx.fillText((max-(max-min)*i/3).toLocaleString('fr-FR',{maximumFractionDigits:2}),0,y+4)}
+    ctx.fillText(`Tour ${history[0]?.t ?? 1}`,left,height-5);const endLabel=`Tour ${history.at(-1)?.t ?? history.length}`;ctx.fillText(endLabel,Math.max(left,width-right-ctx.measureText(endLabel).width),height-5);
+    const average=n=>prices.map((_,i)=>{if(i+1<n)return NaN;const slice=prices.slice(i+1-n,i+1);return slice.every(Number.isFinite)?slice.reduce((a,b)=>a+b,0)/n:NaN});
+    for(const [series,color] of [[prices,'#5eead4'],[average(5),'#fbbf24'],[average(20),'#93c5fd']]){
+      ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();let started=false;
+      series.forEach((value,i)=>{if(!Number.isFinite(value)){started=false;return}const x=left+(prices.length===1?iw/2:i*iw/(prices.length-1)),y=top+(max-value)*ih/(max-min);if(started)ctx.lineTo(x,y);else ctx.moveTo(x,y);started=true});ctx.stroke();
+    }
+    if(prices.length===1&&Number.isFinite(prices[0])){ctx.fillStyle='#5eead4';ctx.beginPath();ctx.arc(left+iw/2,top+(max-prices[0])*ih/(max-min),3,0,2*Math.PI);ctx.fill()}
+  }
+}
 function drawProducts(market,snapshot,holdings){
   const history=market.history,box=$('products');box.replaceChildren();
   for(const p of market.products){
@@ -64,6 +92,8 @@ async function load(){
       fetchJson(config.market_url||'https://raw.githubusercontent.com/exofri/ensim-trade-center/refs/heads/main/docs/data/market.json'),
       fetchJson(config.leaderboard_url||'https://raw.githubusercontent.com/exofri/ensim-trade-center/refs/heads/main/docs/data/leaderboard.json'),fetchJson('performance.json')]);
     drawLeaderboard(leaderboard.leaderboard||[],config.trader_id);
+    drawPriceCharts(market);
+    window.addEventListener('resize',()=>drawPriceCharts(market));
     if(!config.trader_id){text('status','Inscription à terminer : renseigner trader_id dans config.json après avoir donné l’URL de decision.json à l’organisateur.');drawProducts(market,null);drawLog([]);return}
     const base=config.organizer_base_url.replace(/\/$/,'');
     const holdings=await fetchJson(`${base}/traders/${encodeURIComponent(config.trader_id)}/holdings.json`);
