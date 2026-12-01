@@ -72,7 +72,7 @@ async function load(){
     const rank=leaderboard.leaderboard.findIndex(x=>x.id===config.trader_id)+1;
     text('trader-name',trader?`${trader.name} · ${rank}e sur ${leaderboard.leaderboard.length} au classement`:`Trader ${config.trader_id} · classement en attente`);
     const refs=leaderboard.leaderboard.filter(x=>['random_trader','random_buyer','random_seller'].includes(x.id));
-    const best=refs.reduce((a,b)=>!a||Number(a.total_value)>Number(b.total_value)?a:b,null);
+    const best=refs.reduce((a,b)=>!a||Number(b.total_value)>Number(a.total_value)?b:a,null);
     text('value',money(value));text('cash',`Trésorerie ${money(holdings.money)}`);
     text('gap',best?money(value-Number(best.total_value)):'—');text('leader',best?`Face à ${labels[best.id]}`:'Références indisponibles');
     text('tick',String(prices.t));text('updated',new Date(prices.timestamp).toLocaleString('fr-FR'));
