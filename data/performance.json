@@ -1566,5 +1566,37 @@
         "reason": "Achat : moyenne 5 tours > moyenne 20 tours, mouvement confirmé."
       }
     }
+  },
+  {
+    "tick": 431,
+    "timestamp": "2026-12-17T11:23:51Z",
+    "recorded_at": "2026-12-17T15:09:15Z",
+    "total_value": 17955.42,
+    "money": 4647.81,
+    "baselines": {
+      "random_trader": 18623.97,
+      "random_buyer": 18226.07,
+      "random_seller": 18005.8
+    },
+    "decisions": {
+      "B": {
+        "raw_signal": 0.0,
+        "signal": 0.0,
+        "price": 11.3528,
+        "reason": "Tendance trop faible ou mouvement récent contradictoire : conserver."
+      },
+      "C": {
+        "raw_signal": 0.0,
+        "signal": 0.0,
+        "price": 0.9382,
+        "reason": "Tendance trop faible ou mouvement récent contradictoire : conserver."
+      },
+      "A": {
+        "raw_signal": 0.215,
+        "signal": 0.215,
+        "price": 5.0469,
+        "reason": "Achat : moyenne 5 tours > moyenne 20 tours, mouvement confirmé."
+      }
+    }
   }
 ]
