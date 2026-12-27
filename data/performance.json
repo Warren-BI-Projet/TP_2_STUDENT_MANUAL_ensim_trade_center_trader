@@ -2814,5 +2814,37 @@
         "reason": "Signal écarté par la réserve, le plafond d'exposition ou le stock."
       }
     }
+  },
+  {
+    "tick": 473,
+    "timestamp": "2026-12-27T03:48:16Z",
+    "recorded_at": "2026-12-27T09:29:59Z",
+    "total_value": 18621.03,
+    "money": 5435.57,
+    "baselines": {
+      "random_buyer": 19444.63,
+      "random_seller": 18005.8,
+      "random_trader": 17551.04
+    },
+    "decisions": {
+      "A": {
+        "raw_signal": 0.0,
+        "signal": 0.0,
+        "price": 4.4273,
+        "reason": "Tendance trop faible ou mouvement récent contradictoire : conserver."
+      },
+      "B": {
+        "raw_signal": 0.0,
+        "signal": 0.0,
+        "price": 13.4043,
+        "reason": "Tendance trop faible ou mouvement récent contradictoire : conserver."
+      },
+      "C": {
+        "raw_signal": 0.3,
+        "signal": 0.3,
+        "price": 0.7712,
+        "reason": "Achat : moyenne 5 tours > moyenne 20 tours, mouvement confirmé."
+      }
+    }
   }
 ]
